@@ -72,8 +72,11 @@ async def test_tools_and_annotations(server):
         "topics",
         "add",
         "references",
+        "datasheet",
+        "datasheet_set_parameter",
     }
-    assert all(tools[n].annotations.read_only_hint for n in tools if n != "add")
+    writers = {"add", "datasheet_set_parameter"}
+    assert all(tools[n].annotations.read_only_hint for n in tools if n not in writers)
     assert tools["add"].annotations.read_only_hint is False
 
 

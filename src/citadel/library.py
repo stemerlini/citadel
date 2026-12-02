@@ -29,6 +29,8 @@ FOLDER_PREFIX = "Citadel-"
 # Fingerprint of the default topics.toml the library's copy was made from: while the
 # copy still matches it, the user has not edited it and it can follow new defaults.
 TOPICS_ORIGIN = ".topics.default.sha256"
+# The library of part datasheets (Citadel-datasheets): records keyed by MPN, no topic tree.
+DATASHEETS = "datasheets"
 
 
 @dataclass
@@ -67,6 +69,11 @@ class Library:
     def topics_file(self) -> Path:
         return self.root / TOPICS_FILE
 
+    @property
+    def datasheets(self) -> bool:
+        """The datasheet library: a flat folder of part records (see datasheet.py)."""
+        return self.name.casefold() == DATASHEETS
+
     def exists(self) -> bool:
         return self.root.is_dir()
 
@@ -91,6 +98,12 @@ class Library:
         """Create whatever is missing. Never moves, renames or deletes anything."""
         report = InitReport()
         self.root.mkdir(parents=True, exist_ok=True)
+        if self.datasheets:
+            for name in (INBOX, ATTACHMENTS):
+                if not (self.root / name).is_dir():
+                    (self.root / name).mkdir()
+                    report.created.append(name)
+            return report
         default = topics_module.DEFAULT_FILE.read_bytes()
         origin = self.root / TOPICS_ORIGIN
         if not self.topics_file.exists():
@@ -121,6 +134,12 @@ class Library:
         if not self.exists():
             return [f"library folder {self.root} does not exist (run `citadel init`)"]
         problems = []
+        if self.datasheets:
+            return [
+                f"missing folder {name}/ (run `citadel init`)"
+                for name in (INBOX, ATTACHMENTS)
+                if not (self.root / name).is_dir()
+            ]
         try:
             tree = self.topics()
         except (OSError, TopicError) as error:

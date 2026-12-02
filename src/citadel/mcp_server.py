@@ -32,6 +32,11 @@ metadata, topic folders, PDFs and Markdown full text.
   do not open the PDF when Markdown exists.
 - References may live in several libraries (e.g. Personal and a work library); each
   result says which (`library`). Never copy a paper from one library into another.
+- Part datasheets live in their own library (type `datasheet`, citekey like
+  ti-tps7a4501-slvs720f). `datasheet` gives a part's record by MPN: documents and the
+  parameters already extracted. Read the datasheet's Markdown through `get` and `read`
+  with that citekey, then write each value you find with `datasheet_set_parameter`,
+  always with its page and the exact quote; the user reviews them.
 - When you find or download a paper the user will want to keep, offer to `add` it
   (PDF path, DOI or arXiv id): it is then identified, named and filed.
 """
@@ -323,6 +328,54 @@ def build_server() -> MCPServer:
             http.close()
         state.refreshed = 0.0
         return {k: v for k, v in result.as_dict().items() if v not in ("", 0.0, None)}
+
+    @server.tool(annotations=read_only)
+    def datasheet(mpn: str, revision: str = "") -> dict:
+        """The datasheet record of a part by manufacturer part number: manufacturer, citekey,
+        revision, documents (PDF and Markdown paths) and parameters, each with unit,
+        condition, page, quote, state (extracted | reviewed) and who extracted it.
+        `revision` picks an older one than the newest; `revisions` lists them."""
+        from .datasheet import Datasheets
+
+        try:
+            data = Datasheets(state.config, state.fresh()).handover(mpn, revision)
+        except LookupError as error:
+            return {"status": "error", "reason": str(error)}
+        return data or {"status": "error", "reason": f"no datasheet record for {mpn}"}
+
+    @server.tool(
+        annotations=types.ToolAnnotations(
+            read_only_hint=False, destructive_hint=False, open_world_hint=False
+        )
+    )
+    def datasheet_set_parameter(
+        mpn: str,
+        name: str,
+        value: float | str,
+        unit: str,
+        page: int,
+        quote: str,
+        condition: str = "",
+        by: str = "agent",
+        revision: str = "",
+    ) -> dict:
+        """Record one value read from a datasheet. `name` is from the fixed vocabulary
+        (theta_jb, theta_ja, theta_jc_top, theta_jc_bot, psi_jb, psi_jt in K/W; tj_max,
+        t_op_min, t_op_max, t_stg_min, t_stg_max, fit_t_c, htol_t_c in °C; package, msl,
+        lead_finish as text; pins, htol_failures as counts; pitch_mm, body_l_mm, body_w_mm,
+        body_h_mm in mm; mass_g; power_max_w; fit in FIT; fit_cl in %; ea_ev; htol_device_hours
+        in h). `page` is the PDF page and `quote` the exact words and number you read it
+        from; `condition` says which variant (package, test) it holds for. The value is
+        stored as `extracted` until the user reviews it; a reviewed one is never replaced.
+        Several values of one name are fine when their conditions differ."""
+        from .datasheet import DatasheetError, Datasheets
+
+        try:
+            return Datasheets(state.config, state.fresh()).set_parameter(
+                mpn, name, value, unit, page, quote, condition, by=by, revision=revision
+            )
+        except (DatasheetError, LookupError) as error:
+            return {"status": "error", "reason": str(error)}
 
     return server
 

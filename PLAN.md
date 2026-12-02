@@ -22,7 +22,8 @@ Omarchy machines through pull requests on GitHub (`stemerlini/citadel`, private)
 5. **Obsidian-friendly, not Obsidian-owned.** The library lives *outside* the vault.
    The vault collects artefacts (notes, reports, agent output) and links *to* Citadel
    references without containing them.
-6. **No paid services.** Everything runs locally or uses free, open scholarly APIs.
+6. **No paid services.** Everything runs locally or uses free scholarly APIs, and (from
+   2026-12-02) the free key-based distributor APIs with the user's own keys.
 
 ## Decisions taken
 
@@ -43,6 +44,7 @@ Omarchy machines through pull requests on GitHub (`stemerlini/citadel`, private)
 | Library folders | Named `Citadel-<tag>`, lower case; the tag (and the TUI's one-letter mark) comes from the folder, not the drive; first letters must differ. Old `Citadel` folders are renamed in the app (on OneDrive via Graph, eTag-guarded); a config pointing at the old name follows the new folder (2026-11-11) |
 | Setup | In the app: first run asks for a location and a tag (`personal`); Settings (`S`) adds named libraries and the optional sign-in, written to `config.toml` with tomlkit so comments survive. Without Omarchy the theme is Tokyo Night (2026-11-11) |
 | Review | Optional `review_all`: inbox files always wait in `_review/` until accepted; `i` in the app reads the inbox first, so with the watcher off nothing is filed unseen (2026-11-11) |
+| Datasheets | A separate library `Citadel-datasheets` of part records keyed by MPN + revision (citekey `ti-tps7a4501-slvs720f`), served to Endura (Reliability project) as JSON by `citadel datasheet get --json` and the MCP tool `datasheet`. Sources in order: BOM URL, DigiKey v4, Mouser; the free key-based distributor APIs extend "free, open services only" (owner, 2026-12-02) |
 | Environments | App: system Python 3.14 in `.venv`. Marker: its own Python 3.13 env (`.venv-convert`, via mise) run as a worker subprocess, because Marker pins `pillow<11` (no 3.14 wheel) and drags in PyTorch |
 
 ## Library layout
@@ -339,6 +341,42 @@ folders), then `omarchy plugin enable smerlini.citadel`.
   library and is accepted, re-topicked or rejected there (2026-11-13).
 - Verified with a fresh headless Claude Code session: it searched Citadel unprompted, cited
   `tylka1997creme96`, and asked for conversion instead of guessing a section.
+
+### Datasheet library (2026-12-02)
+
+Requested by the Reliability project (Factory request citadel-2; design note
+`research/datasheet-library.md` there) so that Endura can replace family priors (θJB, body
+size, FIT, Ea, Tj max) with part data that has provenance.
+
+- **Library.** `Citadel-datasheets` is listed in `[[libraries]]` like the others, flat (no
+  topic tree), always after the paper libraries. One folder per datasheet revision:
+  `<mfr>-<family>-<revision>/` with the PDF and the record `.md`; reliability reports are
+  added as `reliability-report.pdf` and listed under `documents`. Type `datasheet`.
+- **Record.** Frontmatter beyond the usual: `mpn`, `mpns` (every MPN the datasheet covers:
+  an ordering code such as `…DCQT` links to the existing record when the PDF is the same
+  file), `manufacturer`, `revision`, `date`, `distributor` (package, temperature range,
+  lifecycle as the distributor states them), `documents`, `parameters`.
+- **Revision.** The manufacturer's literature number (TI `SLVS720F`), else `Rev. X`, else
+  a short fingerprint of the file (`r<sha8>`): a revision is never invented, and two
+  different files never share a record. The family name is the longest start of the MPN
+  that is as common in the first two pages as its first five characters.
+- **Fetch.** `citadel datasheet fetch <bom.csv|MPN…>`: one record per distinct MPN, from a
+  file saved in the library's `_inbox`, the BOM URL, DigiKey (ProductDetails + Media,
+  2-legged OAuth), Mouser. Parametrics are stored whichever source gave the PDF. A site
+  that blocks scripted downloads (403/429, or HTML instead of a PDF) is not worked around:
+  the page opens in the user's browser (`access.py`) and the saved PDF is filed by the next
+  `fetch`. Distributor calls are verified against recorded responses only (no live key
+  was used when this was built): the first live run may need field-name fixes.
+- **Parameters.** Fixed vocabulary with fixed units (`datasheet.VOCABULARY`); each value has
+  condition, page, quote, `state` (`extracted` until reviewed) and `by`. The JEDEC thermal
+  table is read from the PDF text (`thermal.py`): lines with one value are stored; tables
+  with a column per package are left to the agent, who writes through the MCP tool
+  `datasheet_set_parameter`. A quote that does not show the value gives a warning. The TUI
+  (`p` on a datasheet) accepts or removes values; `citadel datasheet review|set|extract`
+  do the same from the command line.
+- **Handover.** `citadel datasheet get MPN --json` and the MCP tool `datasheet`; the shape is
+  the Reliability project's `datasheet-1` schema plus `revisions`, `mpns` and `distributor`.
+  Units are `K/W`, `°C`, `mm`, `g`, `W`, `FIT`, `%`, `eV`, `h`; no unit is `""`.
 
 ### Citation tree (2026-10-18)
 

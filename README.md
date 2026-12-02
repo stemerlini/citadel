@@ -215,6 +215,8 @@ GitHub Copilot CLI (`~/.copilot/mcp-config.json`), and links the `citadel` skill
 | `cite` | formatted references, BibTeX or citekeys |
 | `list_references`, `topics` | browse the library |
 | `references` | the citation tree: what a paper cites or what cites it, with library and open-access marks |
+| `datasheet` | a part's datasheet record by MPN: documents, parameters with page, quote and state |
+| `datasheet_set_parameter` | record a value read from a datasheet (name, unit, page, quote); stays `extracted` until reviewed |
 | `add` | add a PDF, DOI or arXiv id (recorded as `agent:NAME`; a DOI brings its open-access PDF); the only tool that writes |
 
 Other agents: run `citadel mcp` as a stdio MCP server. Results carry the reference's
@@ -222,6 +224,30 @@ Other agents: run `citadel mcp` as a stdio MCP server. Results carry the referen
 `library.bib` in each library's root holds that library's references as BibTeX (kept
 current by the watcher; `citadel bib` on demand; `citadel bib --output FILE` writes
 all libraries into one file).
+
+## Datasheets
+
+A second library, `Citadel-datasheets`, holds part datasheets keyed by manufacturer part
+number and revision (citekey `ti-tps7a4501-slvs720f`). Add the folder to `[[libraries]]`
+(after the others), run `citadel init`, and put your free DigiKey and Mouser keys in
+`[datasheets]` of `config.toml` (or `DIGIKEY_CLIENT_ID`, `DIGIKEY_CLIENT_SECRET`,
+`MOUSER_API_KEY`).
+
+```sh
+citadel datasheet fetch bom.csv --convert   # one record per distinct MPN; Markdown via Marker
+citadel datasheet fetch TPS7A4501DCQR LT3045
+citadel datasheet get TPS7A4501DCQR --json  # what Endura reads: documents and parameters
+citadel datasheet file MPN report.pdf --type reliability-report
+citadel datasheet extract MPN               # thermal table (θ, ψ) from the PDF
+citadel datasheet review MPN [name…]        # mark extracted values reviewed
+```
+
+A BOM is a CSV with a manufacturer part number column (and optionally manufacturer and
+datasheet URL). Each MPN is looked up in your `_inbox`, then the BOM's URL, DigiKey, Mouser.
+If a manufacturer's site blocks scripted downloads, Citadel opens the page for you: save the
+PDF into the datasheets `_inbox` and run `fetch` again. Every parameter keeps its page and
+quote; agents write them with the MCP tool `datasheet_set_parameter`, and they stay
+`extracted` until you accept them (`p` on a datasheet in the app, or `datasheet review`).
 
 ## Development
 

@@ -52,8 +52,11 @@ index (`citadel reindex`) and keeps its own sign-in (`citadel login`).
 - The SQLite index stays off OneDrive: SQLite is not safe on the rclone FUSE mount.
 - Credentials stay out of output, logs and commits: `~/.config/rclone/rclone.conf`,
   the Overleaf and GitHub tokens, the browser profiles in `data/browser/`.
-- Free, open services only (Crossref, OpenAlex, arXiv, Unpaywall, OpenLibrary): no paid
-  APIs, including LLM APIs for classification.
+- Free services only: open ones (Crossref, OpenAlex, arXiv, Unpaywall, OpenLibrary) and
+  the free key-based distributor APIs used with the user's own keys (DigiKey Product
+  Information v4, Mouser Search; 2026-12-02). No paid APIs, including LLM APIs for
+  classification. Distributor keys live in `config.toml` or the environment, never in
+  output, logs, caches or commits.
 - Publisher sites: Citadel opens pages for the user to click (`access.py`). It never
   drives a publisher's site or gets around its bot checks.
 - The topic tree (`src/citadel/topics.toml`) changes only with the owner's approval.
@@ -66,6 +69,10 @@ index (`citadel reindex`) and keeps its own sign-in (`citadel login`).
 - Libraries never mix: a file is filed in the library whose inbox it came from, and
   nothing is copied, moved or deleted from one library into another (a work library
   stays in the work account).
+- The datasheet library (`Citadel-datasheets`, see `datasheet.py`) has no topic tree and no
+  inbox watcher: its `_inbox` is read only by `citadel datasheet fetch`. It is always
+  listed after the paper libraries, so it is never the default one. Parameters a user
+  has marked `reviewed` are never overwritten by an agent or the table parser.
 
 ## Gotchas
 

@@ -77,6 +77,16 @@ class ConvertConfig:
 
 
 @dataclass
+class DatasheetsConfig:
+    # Your own free keys for the distributor APIs (see datasheet.py). Each falls back to an
+    # environment variable (DIGIKEY_CLIENT_ID, DIGIKEY_CLIENT_SECRET, MOUSER_API_KEY).
+    digikey_client_id: str = ""
+    digikey_client_secret: str = ""
+    mouser_api_key: str = ""
+    digikey_api: str = "https://api.digikey.com"
+
+
+@dataclass
 class Config:
     library: str = str(paths.DEFAULT_LIBRARY)
     # [[libraries]] tables (name, path, optional tag); when present, `library` is unused.
@@ -86,6 +96,7 @@ class Config:
     metadata: MetadataConfig = field(default_factory=MetadataConfig)
     access: AccessConfig = field(default_factory=AccessConfig)
     convert: ConvertConfig = field(default_factory=ConvertConfig)
+    datasheets: DatasheetsConfig = field(default_factory=DatasheetsConfig)
 
     def libraries(self) -> list[Library]:
         """Every configured library, the default one (for `add`) first. CITADEL_LIBRARY
@@ -110,6 +121,7 @@ class Config:
             if isinstance(entry.get("tag"), str) and entry["tag"]:
                 library.tag = entry["tag"]
             found.append(library)
+        found.sort(key=lambda library: library.datasheets)  # never the default library
         tags = [library.tag for library in found]
         for library in found:  # two libraries starting with the same letter
             if tags.count(library.tag) > 1:
@@ -130,6 +142,16 @@ class Config:
                 return library
         known = ", ".join(library.name for library in libraries)
         raise LookupError(f"no library {name!r} (configured: {known})")
+
+    def datasheet_library(self) -> Library:
+        """The datasheet library (a folder called Citadel-datasheets in the libraries)."""
+        for library in self.libraries():
+            if library.datasheets:
+                return library
+        raise LookupError(
+            "no datasheet library: add a Citadel-datasheets folder under [[libraries]] "
+            "in config.toml, then run `citadel init`"
+        )
 
     @property
     def library_path(self) -> Path:
@@ -161,7 +183,7 @@ class Config:
             config.library = data["library"]
         if isinstance(data.get("libraries"), list):
             config.library_entries = [e for e in data["libraries"] if isinstance(e, dict)]
-        for name in ("obsidian", "ingest", "metadata", "access", "convert"):
+        for name in ("obsidian", "ingest", "metadata", "access", "convert", "datasheets"):
             section = getattr(config, name)
             values = data.get(name)
             if not isinstance(values, dict):
@@ -224,6 +246,15 @@ contact_email = ""
 # login_url = "https://library-search.imperial.ac.uk/"
 # proxy = ""   # EZproxy prefix if the library uses one: "https://proxy.example.org/login?url="
 browser = "chromium"
+
+[datasheets]
+# `citadel datasheet fetch <bom.csv|MPN…>` finds datasheets from the BOM's own URL, then
+# the DigiKey Product Information v4 API (2-legged OAuth) and the Mouser Search API: free
+# services with your own keys. Put the library in [[libraries]] as Citadel-datasheets.
+# Keys may instead come from DIGIKEY_CLIENT_ID, DIGIKEY_CLIENT_SECRET, MOUSER_API_KEY.
+digikey_client_id = ""
+digikey_client_secret = ""
+mouser_api_key = ""
 
 [convert]
 # Python of Marker's own environment (relative paths are inside the app folder).

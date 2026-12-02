@@ -773,6 +773,88 @@ class DuplicatesScreen(ModalScreen[None]):
             self.app.push_screen(PreviewScreen(ref, folder, body=body))
 
 
+class ParametersScreen(ModalScreen[None]):
+    """The values extracted from a datasheet: check each against its quote, accept it."""
+
+    BINDINGS = [
+        Binding("escape,q,p", "dismiss", "Close"),
+        Binding("a,enter", "accept", "Accept"),
+        Binding("A", "accept_all", "Accept all"),
+        Binding("x", "remove", "Remove"),
+    ]
+
+    def __init__(self, sheets, mpn: str, revision: str) -> None:
+        super().__init__()
+        self.sheets, self.mpn, self.revision = sheets, mpn, revision
+        self.parameters: list[dict] = []
+
+    def compose(self) -> ComposeResult:
+        with Vertical(classes="dialog wide"):
+            yield Static(f"{self.mpn} · parameters", classes="title")
+            yield OptionList(id="parameters")
+            yield Static("", id="quote")
+            yield Static(
+                "[b]a[/] accept · [b]A[/] accept all · [b]x[/] remove · [b]esc[/] close",
+                classes="footnote",
+            )
+
+    def on_mount(self) -> None:
+        self.fill()
+        self.query_one("#parameters", OptionList).focus()
+
+    def fill(self, keep: int = 0) -> None:
+        data = self.sheets.handover(self.mpn, self.revision) or {}
+        self.parameters = data.get("parameters", [])
+        options = self.query_one("#parameters", OptionList)
+        options.clear_options()
+        for p in self.parameters:
+            mark = "[green]✓[/]" if p["state"] == "reviewed" else "[yellow]·[/]"
+            condition = f" [dim]{escape(p['condition'])}[/]" if p["condition"] else ""
+            options.add_option(
+                Option(
+                    f"{mark} {p['name']:<18} {escape(str(p['value']))} {escape(p['unit'])}"
+                    f"{condition}  [dim]p.{p['page']} · {escape(p['by'])}[/]"
+                )
+            )
+        if self.parameters:
+            options.highlighted = min(keep, len(self.parameters) - 1)
+        self.show_quote()
+
+    def current(self) -> dict | None:
+        highlighted = self.query_one("#parameters", OptionList).highlighted
+        if highlighted is None or highlighted >= len(self.parameters):
+            return None
+        return self.parameters[highlighted]
+
+    def show_quote(self) -> None:
+        p = self.current()
+        text = f"[dim]“{escape(p['quote'])}”[/]" if p else "[dim]No values yet.[/]"
+        self.query_one("#quote", Static).update(text)
+
+    @on(OptionList.OptionHighlighted, "#parameters")
+    def highlighted(self) -> None:
+        self.show_quote()
+
+    def where(self) -> int:
+        return self.query_one("#parameters", OptionList).highlighted or 0
+
+    def action_accept(self) -> None:
+        p = self.current()
+        if p and p["state"] != "reviewed":
+            self.sheets.review(self.mpn, [p["name"]], self.revision)
+        self.fill(self.where() + 1)
+
+    def action_accept_all(self) -> None:
+        self.sheets.review(self.mpn, None, self.revision)
+        self.fill(self.where())
+
+    def action_remove(self) -> None:
+        p = self.current()
+        if p:
+            self.sheets.remove_parameter(self.mpn, p["name"], p["condition"], self.revision)
+        self.fill(self.where())
+
+
 class AboutScreen(ModalScreen[None]):
     BINDINGS = [Binding("escape,question_mark,space,q", "dismiss", "Close")]
 
