@@ -34,6 +34,7 @@ from .record import Reference
 VOCABULARY: dict[str, tuple[str, type]] = {
     "theta_jb": ("K/W", float),
     "theta_ja": ("K/W", float),
+    "theta_jc": ("K/W", float),
     "theta_jc_top": ("K/W", float),
     "theta_jc_bot": ("K/W", float),
     "psi_jb": ("K/W", float),
@@ -81,16 +82,28 @@ MANUFACTURERS = {
     "maxim": "maxim",
     "stmicroelectronics": "st",
     "on semiconductor": "onsemi",
+    "onsemi": "onsemi",
+    "semiconductor components industries": "onsemi",
     "microchip": "microchip",
     "infineon": "infineon",
     "nxp": "nxp",
+}
+DISPLAY_NAMES = {
+    "ti": "Texas Instruments",
+    "adi": "Analog Devices",
+    "maxim": "Maxim",
+    "st": "STMicroelectronics",
+    "onsemi": "onsemi",
+    "microchip": "Microchip",
+    "infineon": "Infineon",
+    "nxp": "NXP",
 }
 MONTHS = (
     "january february march april may june july august september october november december"
 ).split()
 TI_NUMBER = re.compile(r"\bS[A-Z]{3}\d{3,4}[A-Z]?\b")
 REVISION = re.compile(r"\b(?i:rev(?:ision)?|version)\.?\s+([A-Z]|\d+(?:\.\d+)*[A-Za-z]?)\b")
-DATE = re.compile(r"\b(" + "|".join(MONTHS) + r")\s+(\d{4})\b", re.IGNORECASE)
+DATE = re.compile(r"\b(" + "|".join(MONTHS) + r"),?\s+(\d{4})\b", re.IGNORECASE)
 
 
 class DatasheetError(ValueError):
@@ -111,6 +124,18 @@ def manufacturer_key(name: str) -> str:
         if lowered.startswith(long):
             return short
     return slug(lowered.split()[0]) if lowered else "unknown"
+
+
+def detect_manufacturer(text: str) -> str:
+    """The manufacturer named earliest in the first pages (as a whole word), by its usual
+    name, or ''."""
+    lowered = text.casefold()
+    hits = [
+        (m.start(), short)
+        for long, short in MANUFACTURERS.items()
+        if (m := re.search(rf"\b{re.escape(long)}\b", lowered))
+    ]
+    return DISPLAY_NAMES[min(hits)[1]] if hits else ""
 
 
 def family(mpn: str, text: str) -> str:
@@ -222,7 +247,7 @@ class Datasheets:
             return "linked", ref.citekey
         text = pdftotext(pdf, ["-l", "2"])
         revision, date = identify(text, digest)
-        manufacturer = manufacturer.strip()
+        manufacturer = manufacturer.strip() or detect_manufacturer(text)
         name = family(mpn, text)
         citekey = "-".join(
             p for p in (manufacturer_key(manufacturer), slug(name), slug(revision)) if p
@@ -401,7 +426,15 @@ class Datasheets:
             raise DatasheetError(f"no datasheet record for {mpn}")
         pdf = self.folder(row) / f"{self.folder(row).name}.pdf"
         pages = pdftotext(pdf, ["-layout"]).split("\f")
-        found, skipped = thermal.parse(pages)
+        package = next(
+            (
+                str(p["value"])
+                for p in row["data"].get("parameters") or []
+                if p.get("name") == "package"
+            ),
+            "",
+        )
+        found, skipped = thermal.parse(pages, package)
         stored, refused = [], []
         for item in found:
             try:

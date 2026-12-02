@@ -16,44 +16,119 @@ SYMBOLS = (
     ("theta_jb", "RTHJB"),
     ("theta_jc_top", "RTHJCTOP"),
     ("theta_jc_bot", "RTHJCBOT"),
+    ("theta_jc", "RTHJC"),
     ("psi_jt", "PSIJT"),
     ("psi_jb", "PSIJB"),
 )
 VALUE = re.compile(r"(-?\d+(?:[.,]\d+)?)\s*(?:°\s*C|º\s*C|K|C)\s*/\s*W", re.IGNORECASE)
 JEDEC = re.compile(r"JESD\s?51(?:-\d+[A-Z]?)?", re.IGNORECASE)
+# The Symbol font often prints θ as a plain "q" (RqJA); a line may also start with its description.
+THETA = re.compile(r"\bR[qθΘ](?=\s?J)")
+RANGE = re.compile(
+    r"(-?\d+(?:\.\d+)?)\s*(?:°\s*C)?\s*(?:to|\.\.\.|…)\s*\+?(-?\d+(?:\.\d+)?)\s*°\s*C",
+    re.IGNORECASE,
+)
+# A line that names a package: "Case 318H (SOT-223)", "DPAK Package".
+SECTION = re.compile(r"\bcase\s+\w+|\bpackage\b|\([A-Z][A-Z0-9-]*\d[A-Z0-9-]*\)", re.IGNORECASE)
 
 
 def _compact(line: str) -> str:
     """The line in a form that survives font and spacing differences: RθJC(top) → RTHJCTOP."""
-    text = line.upper().replace("Θ", "TH").replace("Ψ", "PSI")
+    text = THETA.sub("RTH", line).upper().replace("Θ", "TH").replace("Ψ", "PSI")
     text = text.replace("BOTTOM", "BOT")
     return re.sub(r"[\s_()\[\],.:;|-]+", "", text)
 
 
-def parse(pages: list[str]) -> tuple[list[dict], list[dict]]:
-    """(parameters, skipped) from the text of each page (page 1 first)."""
+def _symbol(line: str) -> str:
+    """The thermal parameter whose symbol is in the line, wherever in the line it is."""
+    compact = _compact(line.replace("\u2212", "-"))
+    hits = [(compact.find(sym), -len(sym), name) for name, sym in SYMBOLS if sym in compact]
+    return min(hits)[2] if hits else ""
+
+
+def _alnum(text: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", text.upper().replace("\u2212", "-"))
+
+
+def _package_label(section: str) -> str:
+    inner = re.search(r"\(([A-Z][A-Z0-9\u2212-]{2,})\)", section)
+    return (inner.group(1) if inner else section).replace("\u2212", "-").strip()
+
+
+def _ranges(line: str, page: int, quote: str) -> list[dict]:
+    """Temperature limits printed as 'a to b °C' on one line (maximum junction, storage,
+    operating); each becomes its minimum and maximum, or tj_max."""
+    lowered = line.lower()
+    found = RANGE.findall(line.replace("\u2212", "-"))
+    if len(found) != 1:
+        return []
+    low, high = (float(x) for x in found[0])
+    if "storage" in lowered:
+        names = (("t_stg_min", low), ("t_stg_max", high))
+    elif "junction" in lowered and ("maximum" in lowered or "absolute" in lowered):
+        names = (("tj_max", high),)
+    elif "operating" in lowered and "junction" not in lowered:
+        names = (("t_op_min", low), ("t_op_max", high))
+    else:
+        return []
+    return [
+        {"name": n, "value": v, "unit": "°C", "condition": "", "page": page, "quote": quote}
+        for n, v in names
+    ]
+
+
+def parse(pages: list[str], package: str = "") -> tuple[list[dict], list[dict]]:
+    """(parameters, skipped) from the text of each page (page 1 first). A table with one
+    section per package (SOT-223, DPAK) gives the section of `package`; without a match
+    its rows are skipped, left to the agent."""
+    wanted = _alnum(package)
+    candidates: dict[str, dict[str, dict]] = {}  # name → section → parameter
     found: dict[str, dict] = {}
     skipped: list[dict] = []
     for number, text in enumerate(pages, start=1):
-        if "thermal" not in text.lower():
-            continue
         jedec = JEDEC.search(text)
+        section = ""
         for line in text.splitlines():
-            compact = _compact(line)
-            name = next((n for n, sym in SYMBOLS if compact.startswith(sym)), "")
-            if not name or name in found:
+            quote = re.sub(r"\s+", " ", line).strip()
+            for item in _ranges(line, number, quote):
+                found.setdefault(item["name"], item)
+            if "thermal" not in text.lower():
+                continue
+            name = _symbol(line)
+            if not name:
+                if SECTION.search(line) and not VALUE.search(line) and len(quote) < 60:
+                    section = quote
                 continue
             values = VALUE.findall(line)
-            quote = re.sub(r"\s+", " ", line).strip()
-            if len(values) == 1:
-                found[name] = {
-                    "name": name,
-                    "value": float(values[0].replace(",", ".")),
-                    "unit": "K/W",
-                    "condition": re.sub(r"\s+", "", jedec.group(0)).upper() if jedec else "",
-                    "page": number,
-                    "quote": quote,
-                }
-            elif len(values) > 1:
+            if len(values) > 1:
                 skipped.append({"name": name, "page": number, "quote": quote})
+            elif len(values) == 1:
+                condition = [_package_label(section)] if section else []
+                if jedec:
+                    condition.append(re.sub(r"\s+", "", jedec.group(0)).upper())
+                candidates.setdefault(name, {}).setdefault(
+                    section,
+                    {
+                        "name": name,
+                        "value": float(values[0].replace(",", ".")),
+                        "unit": "K/W",
+                        "condition": ", ".join(condition),
+                        "page": number,
+                        "quote": quote,
+                    },
+                )
+    for name, sections in candidates.items():
+        chosen = [
+            item
+            for section, item in sections.items()
+            if not section or not wanted or wanted in _alnum(section)
+        ]
+        if wanted and not chosen:
+            continue
+        if len(chosen) == 1 and (wanted or len(sections) == 1):
+            found.setdefault(name, chosen[0])
+        else:
+            skipped.extend(
+                {"name": name, "page": i["page"], "quote": i["quote"]} for i in sections.values()
+            )
     return list(found.values()), [s for s in skipped if s["name"] not in found]

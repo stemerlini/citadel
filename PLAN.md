@@ -369,8 +369,11 @@ size, FIT, Ea, Tj max) with part data that has provenance.
   was used when this was built): the first live run may need field-name fixes.
 - **Parameters.** Fixed vocabulary with fixed units (`datasheet.VOCABULARY`); each value has
   condition, page, quote, `state` (`extracted` until reviewed) and `by`. The JEDEC thermal
-  table is read from the PDF text (`thermal.py`): lines with one value are stored; tables
-  with a column per package are left to the agent, who writes through the MCP tool
+  table is read from the PDF text (`thermal.py`): lines with one value are stored (symbol
+  anywhere in the line, θ printed as `q` accepted, plain `theta_jc` included), as are
+  `tj_max` and `a to b °C` storage/operating ranges. Per-package sections (onsemi "Case
+  318H (SOT-223)") give the one matching the record's `package` parameter, the package
+  being the condition; without a match, and tables with a column per package, are left to the agent, who writes through the MCP tool
   `datasheet_set_parameter`. A quote that does not show the value gives a warning. The TUI
   (`p` on a datasheet) accepts or removes values; `citadel datasheet review|set|extract`
   do the same from the command line.
@@ -525,6 +528,13 @@ How `citadel identify` decides, and why (each rule came from a real failure on t
 ## Open questions
 
 - Vault path and literature-note folder: decide when the Obsidian vault is set up.
+
+## 2026-12-02: onsemi layout
+
+Found by the Reliability project on onsemi NCP1117 Rev. 31 (request citadel-3): the
+table parser and `identify()` now read that layout (see *Parameters* above). The
+manufacturer is taken from the first pages when none is given (`detect_manufacturer`),
+so the citekey is `onsemi-ncp1117-31`; records filed earlier keep their key.
 
 ## Out of scope (for now)
 
