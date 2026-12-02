@@ -7,7 +7,14 @@ import pytest
 
 from citadel import thermal
 from citadel.config import Config, DatasheetsConfig
-from citadel.datasheet import DatasheetError, Datasheets, family, identify
+from citadel.datasheet import (
+    DatasheetError,
+    Datasheets,
+    detect_manufacturer,
+    family,
+    identify,
+    manufacturer_key,
+)
 from citadel.datasheet_fetch import Fetcher, lines_from
 from citadel.index import Index
 from citadel.library import Library
@@ -20,6 +27,20 @@ THERMAL_PAGE = [
     "RthJB   Junction-to-board thermal resistance   6.6 C/W",
     "RthJC(top)  Junction-to-case (top) resistance  45.1 C/W   52.0 C/W",
 ]
+
+ONSEMI_PAGE = """ MAXIMUM RATINGS
+ Power Dissipation and Thermal Characteristics
+   Case 318H (SOT−223)
+     Power Dissipation (Note 2)                         PD          Internally Limited       W
+     Thermal Resistance, Junction−to−Ambient, Minimum Size Pad    RqJA      160       °C/W
+     Thermal Resistance, Junction−to−Case                 RqJC           15       °C/W
+   Case 369A (DPAK)
+     Thermal Resistance, Junction−to−Case                 RqJC          6.0       °C/W
+ Maximum Die Junction Temperature Range     TJ     −55 to 150      °C
+ Storage Temperature Range                  Tstg   −65 to 150      °C
+ Operating Ambient Temperature Range        TA                       °C
+"""
+ONSEMI_COVER = "NCP1117\n© Semiconductor Components Industries, LLC, 2017\nAugust, 2021 − Rev. 31\n"
 
 
 def pdf(*pages: list[str], tag: str = "") -> bytes:
@@ -328,3 +349,29 @@ async def test_tui_reviews_parameters(setup, monkeypatch):
         await pilot.pause()
         states = {p["state"] for p in sheets.handover("TPS7A4501DCQR")["parameters"]}
         assert states == {"reviewed"}
+
+
+def values(found):
+    return {(f["name"], f["value"]) for f in found}
+
+
+def test_onsemi_layout_description_first_q_for_theta_sections_and_ranges():
+    _, skipped = thermal.parse(["cover", ONSEMI_PAGE])
+    assert {s["name"] for s in skipped} == {"theta_jc"}  # two packages, none chosen
+    found, _ = thermal.parse(["cover", ONSEMI_PAGE], package="DPAK")
+    assert values(found) == {
+        ("theta_jc", 6.0),
+        ("tj_max", 150.0),
+        ("t_stg_min", -65.0),
+        ("t_stg_max", 150.0),
+    }
+    assert {f["condition"] for f in found if f["name"] == "theta_jc"} == {"DPAK"}
+    found, _ = thermal.parse(["cover", ONSEMI_PAGE], package="SOT-223")
+    assert {("theta_jc", 15.0), ("theta_ja", 160.0)} <= values(found)
+
+
+def test_identify_onsemi_manufacturer_and_comma_date():
+    assert identify(ONSEMI_COVER, "ab" * 32) == ("31", "2021-08")
+    assert detect_manufacturer(ONSEMI_COVER) == "onsemi"
+    assert detect_manufacturer("Maximum ratings") == ""
+    assert manufacturer_key("Semiconductor Components Industries, LLC") == "onsemi"

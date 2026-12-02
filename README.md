@@ -238,7 +238,8 @@ citadel datasheet fetch bom.csv --convert   # one record per distinct MPN; Markd
 citadel datasheet fetch TPS7A4501DCQR LT3045
 citadel datasheet get TPS7A4501DCQR --json  # what Endura reads: documents and parameters
 citadel datasheet file MPN report.pdf --type reliability-report
-citadel datasheet extract MPN               # thermal table (θ, ψ) from the PDF
+citadel datasheet extract MPN               # θ, ψ, Tj max, storage/operating range from the PDF;
+                                            # one section per package: the record's `package` picks it
 citadel datasheet review MPN [name…]        # mark extracted values reviewed
 ```
 
