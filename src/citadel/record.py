@@ -40,6 +40,7 @@ TYPES = (
     "slides",
     "poster",
     "dataset",
+    "datasheet",
     "misc",
 )
 STATUSES = ("unread", "reading", "read")

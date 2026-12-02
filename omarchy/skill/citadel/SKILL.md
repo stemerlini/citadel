@@ -60,6 +60,16 @@ citadel refs CITEKEY [--cited-by] --json    # the citation tree; --add N… fetc
 The full text is the record's `.md` file (path from `get`), between
 `<!-- citadel:fulltext-start -->` and `<!-- citadel:fulltext-end -->`.
 
+## Part datasheets
+
+Datasheets of parts are in their own library (type `datasheet`). `datasheet` (or
+`citadel datasheet get MPN --json`) returns a part's documents and parameters; each value has
+unit, condition, page, quote, state (`extracted` | `reviewed`) and who extracted it. Read the
+datasheet's Markdown with `get` and `read` on its citekey, and record each value you find with
+`datasheet_set_parameter`, always with the page and the exact quote. Names and units are a
+fixed vocabulary; a reviewed value is the user's and is never replaced. `citadel datasheet
+fetch <bom.csv|MPN…>` brings datasheets in.
+
 ## When Citadel itself misbehaves
 
 A failing command, wrong metadata Citadel keeps producing, or a crash is a bug in the

@@ -422,7 +422,9 @@ class Session:
         self.http = Http(self.config.metadata.contact_email)
         # One ingester per library: each files only what is in its own inbox.
         self.ingesters = [
-            Ingester(library, self.index, self.http, self.config) for library in self.libraries
+            Ingester(library, self.index, self.http, self.config)
+            for library in self.libraries
+            if not library.datasheets  # its inbox is read by `citadel datasheet fetch`
         ]
         self.ingester = self.ingesters[0]
 
@@ -1108,6 +1110,10 @@ def main(argv: list[str] | None = None) -> None:
     attach.add_argument("pdf")
     attach.add_argument("--move", action="store_true", help="move the PDF instead of copying")
     attach.set_defaults(func=cmd_attach)
+
+    from . import datasheet_cli
+
+    datasheet_cli.register(sub, common)
 
     sub.add_parser("mcp", help="serve the library to agents (MCP, stdio)").set_defaults(
         func=cmd_mcp, json=False

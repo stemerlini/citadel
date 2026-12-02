@@ -33,6 +33,7 @@ from .screens import (
     ConfirmScreen,
     DuplicatesScreen,
     EditScreen,
+    ParametersScreen,
     PreviewScreen,
     Prompt,
     ReviewScreen,
@@ -139,6 +140,7 @@ class Citadel(App):
         Binding("m", "convert", "Markdown"),
         Binding("a", "add", "Add"),
         Binding("i", "review", "Review"),
+        Binding("p", "parameters", "Parameters", show=False),
         Binding("f", "references", "References"),
         Binding("w", "web(False)", "Web", show=False),
         Binding("g", "web(True)", "Google", show=False),
@@ -394,7 +396,9 @@ class Citadel(App):
         return Index(self.index_file, self.libraries)
 
     def available(self) -> list[Library]:
-        return [library for library in self.libraries if library.exists()]
+        """The libraries that are there and take papers (not the datasheet library, whose
+        inbox `citadel datasheet fetch` reads)."""
+        return [lib for lib in self.libraries if lib.exists() and not lib.datasheets]
 
     def library_of(self, name: str) -> Library:
         return next((lib for lib in self.libraries if lib.name == name), self.library)
@@ -764,6 +768,20 @@ class Citadel(App):
         from ..convert import _pages
 
         self.push_screen(PreviewScreen(ref, path.parent, _pages(path.parent), body=body))
+
+    def action_parameters(self) -> None:
+        """Review the values extracted from the highlighted datasheet."""
+        from ..datasheet import Datasheets
+
+        row = self.current_row()
+        if row is None or row["type"] != "datasheet":
+            self.notify("This is not a datasheet.", severity="warning")
+            return
+        data = self.index.get(row["citekey"])["data"]
+        sheets = Datasheets(self.config, self.index)
+        self.push_screen(
+            ParametersScreen(sheets, data.get("mpn", ""), str(data.get("revision", "")))
+        )
 
     def action_open_pdf(self) -> None:
         ref, path, _ = self.selected()
