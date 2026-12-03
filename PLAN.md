@@ -536,6 +536,12 @@ table parser and `identify()` now read that layout (see *Parameters* above). The
 manufacturer is taken from the first pages when none is given (`detect_manufacturer`),
 so the citekey is `onsemi-ncp1117-31`; records filed earlier keep their key.
 
+## 2026-12-03: derating ratings
+
+Request citadel-4 (Reliability, Endura check C19): the datasheet vocabulary gains `v_max`,
+`vcc_max`, `vcc_rec_max` (V) and `ecss_group` (text, ECSS-Q-ST-30-11 Annex A code). They are
+set by hand or by an agent; extraction from absolute-maximum tables is not done yet.
+
 ## Out of scope (for now)
 
 - Zotero import (Imperial Zotero library).
