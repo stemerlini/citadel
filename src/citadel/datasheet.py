@@ -52,6 +52,10 @@ VOCABULARY: dict[str, tuple[str, type]] = {
     "body_h_mm": ("mm", float),
     "mass_g": ("g", float),
     "power_max_w": ("W", float),
+    "v_max": ("V", float),
+    "vcc_max": ("V", float),
+    "vcc_rec_max": ("V", float),
+    "ecss_group": ("", str),
     "fit": ("FIT", float),
     "fit_t_c": ("°C", float),
     "fit_cl": ("%", float),
@@ -72,6 +76,9 @@ UNIT_ALIASES = {
     "hours": "h",
     "hrs": "h",
     "percent": "%",
+    "volt": "V",
+    "volts": "V",
+    "v": "V",
 }
 STATES = ("extracted", "reviewed")
 DOCUMENT_TYPES = ("datasheet", "reliability-report")

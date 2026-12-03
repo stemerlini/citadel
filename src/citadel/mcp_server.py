@@ -360,10 +360,13 @@ def build_server() -> MCPServer:
         revision: str = "",
     ) -> dict:
         """Record one value read from a datasheet. `name` is from the fixed vocabulary
-        (theta_jb, theta_ja, theta_jc, theta_jc_top, theta_jc_bot, psi_jb, psi_jt in K/W; tj_max,
-        t_op_min, t_op_max, t_stg_min, t_stg_max, fit_t_c, htol_t_c in °C; package, msl,
-        lead_finish as text; pins, htol_failures as counts; pitch_mm, body_l_mm, body_w_mm,
-        body_h_mm in mm; mass_g; power_max_w; fit in FIT; fit_cl in %; ea_ev; htol_device_hours
+        (theta_jb, theta_ja, theta_jc, theta_jc_top, theta_jc_bot, psi_jb, psi_jt in K/W;
+        tj_max, t_op_min, t_op_max, t_stg_min, t_stg_max, fit_t_c, htol_t_c in °C; package,
+        msl, lead_finish, ecss_group (ECSS-Q-ST-30-11 family code, e.g. "10-09") as text;
+        pins, htol_failures as counts; pitch_mm, body_l_mm, body_w_mm, body_h_mm in mm;
+        mass_g; power_max_w; v_max (rated voltage of the main stress), vcc_max (supply
+        absolute maximum), vcc_rec_max (supply maximum recommended) in V; fit in FIT;
+        fit_cl in %; ea_ev; htol_device_hours
         in h). `page` is the PDF page and `quote` the exact words and number you read it
         from; `condition` says which variant (package, test) it holds for. The value is
         stored as `extracted` until the user reviews it; a reviewed one is never replaced.

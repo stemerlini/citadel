@@ -148,6 +148,27 @@ def test_parameters_are_validated_and_reviewed_ones_protected(setup):
     assert sheets.handover(mpn)["parameters"][0]["state"] == "extracted"
 
 
+def test_derating_ratings_are_accepted_with_their_units(setup):
+    config, index, sheets, tmp = setup
+    file = tmp / "ds.pdf"
+    file.write_bytes(pdf(THERMAL_PAGE))
+    sheets.file_pdf("TPS7A4501DCQR", file, "Texas Instruments")
+    mpn = "TPS7A4501DCQR"
+    base = dict(mpn=mpn, page=3, quote="rating")
+    for name, value, unit in (
+        ("v_max", 50, "V"),
+        ("vcc_max", 6.5, "volts"),
+        ("vcc_rec_max", 5.5, "V"),
+        ("ecss_group", "10-09", ""),
+    ):
+        sheets.set_parameter(**base, name=name, value=value, unit=unit)
+    with pytest.raises(DatasheetError):
+        sheets.set_parameter(**base, name="v_max", value=50, unit="W")
+    got = {p["name"]: p for p in sheets.handover(mpn)["parameters"]}
+    assert got["vcc_max"]["unit"] == "V" and got["vcc_max"]["value"] == 6.5
+    assert got["ecss_group"]["value"] == "10-09" and got["ecss_group"]["unit"] == ""
+
+
 def bom(tmp, text):
     file = tmp / "bom.csv"
     file.write_text(text)
