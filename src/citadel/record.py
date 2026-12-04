@@ -166,11 +166,17 @@ def dump_frontmatter(ref: Reference) -> str:
     return f"---\n{body}---\n"
 
 
-def render(ref: Reference, fulltext: str = "", notes: str = "") -> str:
-    """A complete new record file."""
+def _preamble(ref: Reference) -> list[str]:
+    """The heading and abstract callout Citadel writes above the full text."""
     lines = [f"# {ref.title}", ""]
     if ref.abstract:
         lines += ["> [!abstract]", *(f"> {line}" for line in ref.abstract.splitlines()), ""]
+    return lines
+
+
+def render(ref: Reference, fulltext: str = "", notes: str = "") -> str:
+    """A complete new record file."""
+    lines = _preamble(ref)
     lines += [FULLTEXT_START, fulltext.strip(), FULLTEXT_END, "", "## Notes", ""]
     if notes:
         lines += [notes.strip(), ""]
@@ -190,9 +196,22 @@ def fulltext(body: str) -> str:
 
 
 def update_metadata(path: Path, ref: Reference) -> None:
-    """Rewrite the frontmatter only; the body (full text and notes) stays as it is."""
+    """Rewrite the frontmatter; the full text and notes stay as they are. The heading
+    and abstract callout above the full text follow the metadata, as long as they are
+    still the ones Citadel wrote (nothing else was added there by hand)."""
     _, body = split(path.read_text(encoding="utf-8"))
-    _write(path, dump_frontmatter(ref) + body)
+    _write(path, dump_frontmatter(ref) + _refresh_preamble(body, ref))
+
+
+def _refresh_preamble(body: str, ref: Reference) -> str:
+    start = body.find(FULLTEXT_START)
+    if start == -1:
+        return body
+    head = body[:start].splitlines()
+    generated = sum(line.startswith("# ") for line in head) == 1 and all(
+        line.startswith(("# ", ">")) or not line.strip() for line in head
+    )
+    return "\n".join(_preamble(ref)) + "\n" + body[start:] if generated else body
 
 
 def update_fulltext(path: Path, text: str) -> None:

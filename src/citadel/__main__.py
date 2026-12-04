@@ -21,6 +21,7 @@
     citadel web KEY         open the paper online (publisher page, or --google search)
     citadel login [name]    sign in to an account for paywalled papers
     citadel attach KEY PDF  give a reference without a PDF its PDF
+    citadel rekey KEY       new citekey and file names from corrected metadata
     citadel bib             write each library's library.bib (all its references, BibTeX)
     citadel --version
 
@@ -868,6 +869,31 @@ def cmd_attach(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_rekey(args: argparse.Namespace) -> int:
+    """A reference filed under a wrong identification, corrected since, gets the
+    citekey and file names its metadata implies (its library.bib follows)."""
+    from . import edit
+    from .cite import export_bib
+    from .config import Config
+
+    index = open_index()
+    try:
+        library = (index.get(args.citekey) or {}).get("library", "")
+        ref = edit.rekey(index, args.citekey, Config.load().vault_path, force=args.force)
+        export_bib(index, library=library)
+    except (edit.EditError, OSError) as error:
+        emit({"error": str(error)}, args.json, f"Error: {error}")
+        return 1
+    finally:
+        index.close()
+    emit(
+        {"old": args.citekey, "citekey": ref.citekey, "folder": ref.folder},
+        args.json,
+        f"{args.citekey} -> {ref.citekey}  ({ref.folder})",
+    )
+    return 0
+
+
 def cmd_mcp(args: argparse.Namespace) -> int:
     from .mcp_server import main as serve
 
@@ -1110,6 +1136,15 @@ def main(argv: list[str] | None = None) -> None:
     attach.add_argument("pdf")
     attach.add_argument("--move", action="store_true", help="move the PDF instead of copying")
     attach.set_defaults(func=cmd_attach)
+
+    rekey = sub.add_parser(
+        "rekey", parents=[common], help="new citekey and file names from corrected metadata"
+    )
+    rekey.add_argument("citekey")
+    rekey.add_argument(
+        "--force", action="store_true", help="even if notes in the vault still use the old key"
+    )
+    rekey.set_defaults(func=cmd_rekey)
 
     from . import datasheet_cli
 

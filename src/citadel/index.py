@@ -315,6 +315,12 @@ class Index:
             ),
         )
 
+    def forget(self, citekey: str) -> None:
+        """Take a reference out of the index (its folder was renamed or removed)."""
+        with self.conn:
+            self._delete(citekey)
+            self.conn.execute("DELETE FROM tags WHERE citekey = ?", (citekey,))
+
     def _delete(self, citekey: str) -> None:
         self.conn.execute("DELETE FROM refs WHERE citekey = ?", (citekey,))
         self.conn.execute("DELETE FROM fts WHERE citekey = ?", (citekey,))
