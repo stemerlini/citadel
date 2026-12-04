@@ -404,6 +404,7 @@ size, FIT, Ea, Tj max) with part data that has provenance.
   author from the embedded Author, year from the creation date; 0.9 when slide 1 confirms
   title and author, 0.75 title only.
 - TUI sidebar: Slides & talks, Posters, Books, Standards, Reports (shown when present).
+- 2026-12-04: the sidebar also lists Datasheets (the datasheet library has no topic tree, so they were not reachable there).
 
 ## Obsidian integration (library stays outside the vault)
 

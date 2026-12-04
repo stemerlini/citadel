@@ -408,10 +408,15 @@ async def test_type_views(make_app, tmp_path):
             doi="",
         ),
     )
+    file_ref(
+        app.library.root,
+        make_ref(citekey="st-bat46-4", title="BAT46 datasheet", type="datasheet", doi=""),
+    )
     async with app.run_test(size=(140, 40)) as pilot:
         await pilot.pause()
         views = [n.data for n in app.query_one("#topics").root.children if n.data]
         assert ("type", "slides") in views and ("type", "book") not in views  # none yet
+        assert ("type", "datasheet") in views
         app.view = ("type", "slides")
         app.refresh_table()
         assert [r["citekey"] for r in app.rows] == ["minafra2018tests"]
