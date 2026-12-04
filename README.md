@@ -149,11 +149,17 @@ theme; elsewhere Citadel uses Omarchy's default, Tokyo Night.
 | `f` | citation tree: references / cited by, step in (`Enter`) and back (`←`), `a` add | | |
 | `w` | open the publisher page (DOI) | `g` | Google search for the paper |
 | `L` / 🔑 | sign in to your library (paywalled papers) | `S` | settings: libraries, sign-in |
-| `?` | about | | |
+| `?` | about | `K` | re-key: new citekey and file names from corrected metadata |
 
 No PDF for a reference (MD column `—`)? Press `w` (or `g`), download it with your
 institutional access, and drop it into `_inbox/`: Citadel recognises it and attaches it to
 that reference. `citadel attach CITEKEY file.pdf` does the same by hand.
+
+Filed under the wrong paper (a wrong DOI match)? Correct the metadata with `e` (title,
+authors, year, DOI, abstract), then press `K` (or `citadel rekey CITEKEY`): the reference
+gets the citekey and folder name its corrected metadata implies, and `library.bib`
+follows. The old key stops working, so it refuses while a note in the Obsidian vault
+still cites it (`--force` to do it anyway; LaTeX documents elsewhere are not checked).
 
 ### Paywalled papers: sign-in accounts
 
@@ -196,6 +202,7 @@ citadel cite CITEKEY… [--format reference|bibtex|key]
 citadel refs CITEKEY [--cited-by] [--add N…]      # citation tree (OpenAlex); adds fetch open-access PDFs
 citadel web CITEKEY [--google]                     # publisher page / Google search
 citadel attach CITEKEY file.pdf                    # give a reference its PDF
+citadel rekey CITEKEY [--force]                    # new citekey + names from corrected metadata
 citadel duplicates [keep|ignore CITEKEY-or-file]   # deleted copies go to OneDrive's recycle bin
 ```
 

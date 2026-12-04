@@ -66,3 +66,33 @@ def test_invalid_changes(index, changes, message):
 def test_unknown_reference(index):
     with pytest.raises(EditError, match="no reference"):
         edit.load(index, "nobody2000x")
+
+
+def test_rekey_after_a_misidentification(index, tmp_path):
+    """Filed with the wrong paper's metadata, corrected by hand, then re-keyed: the key,
+    folder and files follow the corrected metadata; the notes and the PDF stay."""
+    edit.update(
+        index,
+        "verma2004statistical",
+        title="Semiconductor and IC Package Thermal Metrics",
+        authors=["Edwards, Darvin"],
+        year=2024,
+        abstract="",
+    )
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    (vault / "note.md").write_text("As shown in [@verma2004statistical].\n")
+    with pytest.raises(EditError, match="still used in note.md"):
+        edit.rekey(index, "verma2004statistical", vault)
+
+    ref = edit.rekey(index, "verma2004statistical", vault, force=True)
+    assert ref.citekey == "edwards2024semiconductor"
+    path = edit.record_path(index, "edwards2024semiconductor")
+    assert path.parent.name == "2024_SemiconductorICPackageThermalMetrics_Edwards"
+    assert path.with_suffix(".pdf").exists()
+    text = path.read_text()
+    assert "# Semiconductor and IC Package Thermal Metrics\n" in text
+    assert "[!abstract]" not in text and text.endswith("My notes.\n")
+    assert index.get("verma2004statistical") is None
+    with pytest.raises(EditError, match="already has"):
+        edit.rekey(index, "edwards2024semiconductor")

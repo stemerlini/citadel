@@ -20,7 +20,7 @@ from textual.containers import Horizontal, Vertical
 from textual.css.query import NoMatches
 from textual.widgets import DataTable, Footer, Input, Static, Tree
 
-from .. import __version__, cite, edit, paths, record
+from .. import __version__, cite, edit, naming, paths, record
 from .. import config as config_module
 from .. import status as status_module
 from ..config import Config
@@ -137,6 +137,7 @@ class Citadel(App):
         Binding("k", "copy('key')", "Key", show=False),
         Binding("r", "cycle_status", "Read"),
         Binding("e", "edit", "Edit"),
+        Binding("K", "rekey", "Re-key", show=False),
         Binding("t", "move", "Topic"),
         Binding("m", "convert", "Markdown"),
         Binding("a", "add", "Add"),
@@ -747,6 +748,7 @@ class Citadel(App):
             "cycle_status",
             "edit",
             "move",
+            "rekey",
             "convert",
             "references",
             "web",
@@ -814,6 +816,28 @@ class Citadel(App):
                 self.notify(f"Saved {ref.citekey}.", timeout=3)
 
         self.push_screen(EditScreen(ref), save)
+
+    def action_rekey(self) -> None:
+        """New citekey and file names from the (corrected) metadata."""
+        ref, _, _ = self.selected()
+
+        def go(yes: bool | None) -> None:
+            if not yes:
+                return
+            try:
+                new = edit.rekey(self.index, ref.citekey, self.config.vault_path)
+            except (edit.EditError, OSError) as error:
+                self.notify(str(error), severity="error")
+                return
+            self.reload(keep=new.citekey)
+            self.notify(f"{ref.citekey} is now {new.citekey}.", timeout=4)
+
+        key = naming.citekey(ref.year, ref.title, ref.authors)
+        question = (
+            f"Re-key {ref.citekey} as {key} from its metadata?\n"
+            "Links to the old key and file names (notes, LaTeX) will break."
+        )
+        self.push_screen(ConfirmScreen(question), go)
 
     def topic_paths(self, library: str = "") -> list[str]:
         """Topics of a library: the one given, else the default (adding, reviewing)."""

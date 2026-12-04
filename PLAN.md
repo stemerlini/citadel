@@ -45,6 +45,7 @@ Omarchy machines through pull requests on GitHub (`stemerlini/citadel`, private)
 | Setup | In the app: first run asks for a location and a tag (`personal`); Settings (`S`) adds named libraries and the optional sign-in, written to `config.toml` with tomlkit so comments survive. Without Omarchy the theme is Tokyo Night (2026-11-11) |
 | Review | Optional `review_all`: inbox files always wait in `_review/` until accepted; `i` in the app reads the inbox first, so with the watcher off nothing is filed unseen (2026-11-11) |
 | Datasheets | A separate library `Citadel-datasheets` of part records keyed by MPN + revision (citekey `ti-tps7a4501-slvs720f`), served to Endura (Reliability project) as JSON by `citadel datasheet get --json` and the MCP tool `datasheet`. Sources in order: BOM URL, DigiKey v4, Mouser; the free key-based distributor APIs extend "free, open services only" (owner, 2026-12-02) |
+| Re-key | A reference filed under a wrong identification and corrected by hand gets a new citekey and basename only by an explicit `citadel rekey` / `K`, refused while vault notes still use the old key; edits never rename. The heading and abstract callout above the full text follow the metadata on every edit while they are still Citadel's own (2026-12-04) |
 | Environments | App: system Python 3.14 in `.venv`. Marker: its own Python 3.13 env (`.venv-convert`, via mise) run as a worker subprocess, because Marker pins `pillow<11` (no 3.14 wheel) and drags in PyTorch |
 
 ## Library layout
@@ -76,7 +77,7 @@ already uses, made strict:
   standards (`ECSS`, `NRL`).
 - Collisions get a suffix: `_Verma-b`.
 - The **citekey** is separate and BibTeX-style: `verma2004statistical`. It is stable
-  and never changes after it is assigned.
+  and does not change after it is assigned, except by an explicit re-key (below).
 
 ### Topic tree (v2, approved)
 
@@ -447,7 +448,8 @@ other artefacts. Citadel never writes into it unless asked, and it never copies 
 - **Citations (`cite.py`, `citadel cite`):** APA-like references and BibTeX (types mapped,
   specials escaped, maths kept in titles, capitals protected, article numbers as pages).
 - **Editing (`edit.py`):** metadata, status, tags, and moving a reference to another topic
-  (the folder moves; basename and citekey never change).
+  (the folder moves; basename and citekey do not change). `rekey` (`K`) renames them from
+  corrected metadata, on request.
 - Obsidian keys (`l` link, `n` literature note) wait for the vault (Phase 7).
 
 ## Agent interface
