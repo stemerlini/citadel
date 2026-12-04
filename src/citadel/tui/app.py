@@ -56,6 +56,7 @@ TYPE_VIEWS = [
     ("book", "Books"),
     ("standard", "Standards"),
     ("report", "Reports"),
+    ("datasheet", "Datasheets"),
 ]
 LOADING_DELAY = 0.5  # seconds before references still loading are greyed out
 LOADING_STYLE = "dim"

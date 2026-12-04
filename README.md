@@ -173,7 +173,7 @@ left off, so sign-ins survive closing the window; on Microsoft's sign-in page an
 and publisher links go through it.
 
 Slides, posters, books, standards and reports stay filed under their topic and are also
-gathered in the sidebar by kind. Slides and posters are recognised from their pages (landscape,
+gathered in the sidebar by kind; datasheets (which have no topics) get their own Datasheets entry. Slides and posters are recognised from their pages (landscape,
 presentation software, few words) and described from the deck itself.
 
 The **MD** column: `✓` Markdown ready · `⟳` converting now · `·` not converted yet · `—` no PDF.
