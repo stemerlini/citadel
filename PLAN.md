@@ -545,6 +545,16 @@ Request citadel-4 (Reliability, Endura check C19): the datasheet vocabulary gain
 `vcc_max`, `vcc_rec_max` (V) and `ecss_group` (text, ECSS-Q-ST-30-11 Annex A code). They are
 set by hand or by an agent; extraction from absolute-maximum tables is not done yet.
 
+## 2026-12-07: package columns
+
+Request citadel-6 (Reliability, Endura L3 import): a thermal row with a column per package
+and `°C/W` only at the end was read as one value, the last column's. The parser now reads
+the header (`DBV (SOT-23)`, or codes on one line and names on the next) and takes the
+column whose code is in the MPN (longest code, unique) or whose name is the record's
+`package`; the condition names it ("DBV (SOT-23), matched to the MPN"). No match, or N/A,
+gives no value. `citadel datasheet unset` and the MCP tool `datasheet_remove_parameter`
+drop a wrong value, reviewed or not.
+
 ## Out of scope (for now)
 
 - Zotero import (Imperial Zotero library).

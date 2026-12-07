@@ -74,8 +74,9 @@ async def test_tools_and_annotations(server):
         "references",
         "datasheet",
         "datasheet_set_parameter",
+        "datasheet_remove_parameter",
     }
-    writers = {"add", "datasheet_set_parameter"}
+    writers = {"add", "datasheet_set_parameter", "datasheet_remove_parameter"}
     assert all(tools[n].annotations.read_only_hint for n in tools if n not in writers)
     assert tools["add"].annotations.read_only_hint is False
 

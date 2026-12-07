@@ -184,6 +184,16 @@ def cmd_set(args: argparse.Namespace) -> int:
     return _run(args, work)
 
 
+def cmd_unset(args: argparse.Namespace) -> int:
+    def work(config, index, sheets):
+        if not sheets.remove_parameter(args.mpn, args.name, args.condition, args.revision):
+            raise DatasheetError(f"{args.mpn} has no {args.name} value to remove")
+        _emit({"removed": args.name}, args.json, f"{args.name} removed")
+        return 0
+
+    return _run(args, work)
+
+
 def cmd_review(args: argparse.Namespace) -> int:
     def work(config, index, sheets):
         count = sheets.review(args.mpn, args.names or None, args.revision)
@@ -255,6 +265,17 @@ def register(sub, common: argparse.ArgumentParser) -> None:
     setter.add_argument("--revision", default="")
     setter.add_argument("--reviewed", action="store_true", help="mark it reviewed at once")
     setter.set_defaults(func=cmd_set)
+
+    unsetter = commands.add_parser(
+        "unset", parents=[common], help="remove a wrong value (reviewed ones too)"
+    )
+    unsetter.add_argument("mpn")
+    unsetter.add_argument("name", choices=sorted(VOCABULARY))
+    unsetter.add_argument(
+        "--condition", default=None, help="only the value with this condition (default: all)"
+    )
+    unsetter.add_argument("--revision", default="")
+    unsetter.set_defaults(func=cmd_unset)
 
     review = commands.add_parser("review", parents=[common], help="mark values reviewed")
     review.add_argument("mpn")
