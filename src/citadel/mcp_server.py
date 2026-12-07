@@ -380,6 +380,27 @@ def build_server() -> MCPServer:
         except (DatasheetError, LookupError) as error:
             return {"status": "error", "reason": str(error)}
 
+    @server.tool(
+        annotations=types.ToolAnnotations(
+            read_only_hint=False, destructive_hint=True, open_world_hint=False
+        )
+    )
+    def datasheet_remove_parameter(
+        mpn: str, name: str, condition: str | None = None, revision: str = ""
+    ) -> dict:
+        """Remove a wrong value from a part's record: every value of `name`, or only the one
+        with this `condition`. Use it for a value you found to be wrong, then write the right
+        one with `datasheet_set_parameter` if there is one."""
+        from .datasheet import DatasheetError, Datasheets
+
+        try:
+            removed = Datasheets(state.config, state.fresh()).remove_parameter(
+                mpn, name, condition, revision
+            )
+        except (DatasheetError, LookupError) as error:
+            return {"status": "error", "reason": str(error)}
+        return {"status": "ok" if removed else "not_found", "name": name}
+
     return server
 
 

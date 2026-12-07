@@ -246,7 +246,9 @@ citadel datasheet fetch TPS7A4501DCQR LT3045
 citadel datasheet get TPS7A4501DCQR --json  # what Endura reads: documents and parameters
 citadel datasheet file MPN report.pdf --type reliability-report
 citadel datasheet extract MPN               # θ, ψ, Tj max, storage/operating range from the PDF;
-                                            # one section per package: the record's `package` picks it
+                                            # one section or column per package: the record's `package`
+                                            # or the MPN's package code picks it (named in the condition)
+citadel datasheet unset MPN name [--condition C]   # remove a wrong value
 citadel datasheet review MPN [name…]        # mark extracted values reviewed
 citadel datasheet set MPN v_max 50 --page 3 --quote "…"   # by hand; also vcc_max, vcc_rec_max (V),
                                             # ecss_group (text, e.g. 10-09), power_max_w, t_op_max

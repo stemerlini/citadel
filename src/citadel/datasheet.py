@@ -395,15 +395,18 @@ class Datasheets:
         return {"citekey": ref.citekey, "parameter": parameter, "warnings": warnings}
 
     def remove_parameter(
-        self, mpn: str, name: str, condition: str = "", revision: str = ""
+        self, mpn: str, name: str, condition: str | None = "", revision: str = ""
     ) -> bool:
+        """Drop a value; `condition` None drops every value of that name."""
         row = self.find(mpn, revision)
         if row is None:
             raise DatasheetError(f"no datasheet record for {mpn}")
         ref, path = edit.load(self.index, row["citekey"])
         parameters = list(ref.extra.get("parameters") or [])
         kept = [
-            p for p in parameters if not (p["name"] == name and p.get("condition", "") == condition)
+            p
+            for p in parameters
+            if not (p["name"] == name and condition in (None, p.get("condition", "")))
         ]
         if len(kept) == len(parameters):
             return False
@@ -441,7 +444,7 @@ class Datasheets:
             ),
             "",
         )
-        found, skipped = thermal.parse(pages, package)
+        found, skipped = thermal.parse(pages, package, mpn)
         stored, refused = [], []
         for item in found:
             try:

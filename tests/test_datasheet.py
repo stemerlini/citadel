@@ -93,6 +93,42 @@ def test_thermal_table_takes_single_values_and_leaves_columns():
     assert {p["name"] for p in found} == {"psi_jt", "theta_jb"}
 
 
+PACKAGE_COLUMNS = """5.4 Thermal Information
+                              TCAN33x           TCAN33x
+ THERMAL METRIC(1)       D (SOIC)        DCN (SOT-23)       UNIT
+                          8 PINS            8 PINS
+ RθJA   Junction-to-ambient thermal resistance   114.4     154.4     °C/W
+ RθJC(bot)   Junction-to-case (bottom) thermal resistance   N/A     N/A     °C/W
+"""
+TWO_TABLES = """Thermal Information (Dual)
+ THERMAL METRIC(1)    DGK (VSSOP)    DSG (WSON)    UNIT
+ RθJB   Junction-to-board thermal resistance   133.5   72.5   °C/W
+ RθJC(bot)   Junction-to-case (bottom) thermal resistance   N/A   47.6   °C/W
+Thermal Information (Single)
+ THERMAL METRIC(1)    DBV (SOT-23)    DCK (SC70)    UNIT
+ RθJB   Junction-to-board thermal resistance   200.1   113.2   °C/W
+ RθJC(bot)   Junction-to-case (bottom) thermal resistance   N/A   N/A   °C/W
+"""
+
+
+def test_package_columns_follow_the_mpn_and_name_the_column():
+    found, _ = thermal.parse(["cover", PACKAGE_COLUMNS], mpn="TCAN330GDCNT")
+    values = {p["name"]: p for p in found}  # DCN, not D, though "D" is in the MPN too
+    assert values["theta_ja"]["value"] == 154.4
+    assert values["theta_ja"]["condition"].startswith("DCN (SOT-23)")
+    assert "theta_jc_bot" not in values  # N/A in the chosen column
+    found, skipped = thermal.parse(["cover", PACKAGE_COLUMNS], mpn="XYZ123")
+    assert found == [] and {s["name"] for s in skipped} == {"theta_ja", "theta_jc_bot"}
+    found, _ = thermal.parse(["cover", PACKAGE_COLUMNS], package="SOIC", mpn="XYZ123")
+    assert found[0]["value"] == 114.4
+
+
+def test_package_columns_ignore_tables_of_other_packages():
+    found, _ = thermal.parse(["cover", TWO_TABLES], mpn="TLV7041DCKR")
+    values = {p["name"]: p["value"] for p in found}
+    assert values == {"theta_jb": 113.2}
+
+
 def test_identify_and_family():
     text = "TPS7A4501-xx TPS7A4501 Texas Instruments SLVS720F revised June 2015 TPS7A4501DCQR"
     assert identify(text, "ab" * 32) == ("SLVS720F", "2015-06")
@@ -146,6 +182,23 @@ def test_parameters_are_validated_and_reviewed_ones_protected(setup):
         sheets.set_parameter(**good)
     sheets.set_parameter(**good, override_review=True)
     assert sheets.handover(mpn)["parameters"][0]["state"] == "extracted"
+
+
+def test_remove_parameter_drops_a_reviewed_value_by_name_or_condition(setup):
+    config, index, sheets, tmp = setup
+    file = tmp / "ds.pdf"
+    file.write_bytes(pdf(THERMAL_PAGE))
+    sheets.file_pdf("TPS7A4501DCQR", file, "Texas Instruments")
+    mpn = "TPS7A4501DCQR"
+    base = dict(mpn=mpn, name="theta_jc_bot", value=47.6, unit="K/W", page=7, quote="47.6 °C/W")
+    sheets.set_parameter(**base, condition="WSON")
+    sheets.set_parameter(**base, condition="VSSOP")
+    sheets.review(mpn)
+    assert sheets.remove_parameter(mpn, "theta_jc_bot", "WSON")
+    remaining = [p["condition"] for p in sheets.handover(mpn)["parameters"]]
+    assert "WSON" not in remaining and "VSSOP" in remaining
+    assert sheets.remove_parameter(mpn, "theta_jc_bot", None)
+    assert not sheets.remove_parameter(mpn, "theta_jc_bot", None)
 
 
 def test_derating_ratings_are_accepted_with_their_units(setup):
