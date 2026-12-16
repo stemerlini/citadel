@@ -625,7 +625,7 @@ def cmd_cite(args: argparse.Namespace) -> int:
     try:
         for key in args.citekeys:
             try:
-                ref, _ = edit.load(index, key)
+                ref = edit.load_indexed(index, key)
             except edit.EditError:
                 missing.append(key)
                 continue

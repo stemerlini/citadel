@@ -195,7 +195,7 @@ def build_server() -> MCPServer:
         found, missing = [], []
         for key in citekeys:
             try:
-                ref, _ = edit.load(index, key)
+                ref = edit.load_indexed(index, key)
             except edit.EditError:
                 missing.append(key)
                 continue
