@@ -96,3 +96,13 @@ def test_rekey_after_a_misidentification(index, tmp_path):
     assert index.get("verma2004statistical") is None
     with pytest.raises(EditError, match="already has"):
         edit.rekey(index, "edwards2024semiconductor")
+
+
+def test_load_indexed_needs_no_files(index, tmp_path):
+    import shutil
+
+    shutil.rmtree(tmp_path / "lib")  # e.g. the OneDrive mount is down
+    ref = edit.load_indexed(index, "verma2004statistical")
+    assert ref.title.startswith("Statistical theory") and ref.year == 2004
+    with pytest.raises(EditError):
+        edit.load_indexed(index, "nobody1900none")

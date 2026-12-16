@@ -58,6 +58,15 @@ def load(index: Index, citekey: str) -> tuple[Reference, Path]:
     return ref, path
 
 
+def load_indexed(index: Index, citekey: str) -> Reference:
+    """The reference as the index holds it: no file is read, so it works with the library
+    folder absent (a OneDrive mount that is down). For read-only uses such as cite."""
+    row = index.get(citekey)
+    if row is None:
+        raise EditError(f"no reference {citekey}")
+    return Reference.from_dict(row["data"])
+
+
 def update(index: Index, citekey: str, topics: set[str] | None = None, **changes) -> Reference:
     """Apply field changes (and a topic move, with topic=…). Returns the new reference."""
     ref, path = load(index, citekey)

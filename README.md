@@ -198,7 +198,7 @@ citadel add arxiv:2101.12345 | doi:10.… | paper.pdf [--library SES]
 citadel convert [CITEKEY…] [--all] [--force] [--ocr]
 citadel search "kelvin helmholtz" [--library SES] ; citadel get CITEKEY
 citadel list [--library Personal]
-citadel cite CITEKEY… [--format reference|bibtex|key]
+citadel cite CITEKEY… [--format reference|bibtex|key]   # from the index: works with the library offline
 citadel refs CITEKEY [--cited-by] [--add N…]      # citation tree (OpenAlex); adds fetch open-access PDFs
 citadel web CITEKEY [--google]                     # publisher page / Google search
 citadel attach CITEKEY file.pdf                    # give a reference its PDF
