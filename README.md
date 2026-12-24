@@ -249,6 +249,7 @@ citadel datasheet extract MPN               # θ, ψ, Tj max, storage/operating 
                                             # one section or column per package: the record's `package`
                                             # or the MPN's package code picks it (named in the condition)
                                             # a range with min > max is skipped, never stored
+                                            # changelog lines and revision-history pages are not read as ranges
 citadel datasheet unset MPN name [--condition C]   # remove a wrong value
 citadel datasheet review MPN [name…]        # mark extracted values reviewed
 citadel datasheet set MPN v_max 50 --page 3 --quote "…"   # by hand; also vcc_max, vcc_rec_max (V),

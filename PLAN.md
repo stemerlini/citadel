@@ -563,6 +563,13 @@ minus; a range with min > max (a changelog "from -40 °C to -55 °C") is skipped
 storage range in "storage conditions"/"original packaging" advice is not a device limit.
 The 17 affected unreviewed records were re-extracted and five stale values unset.
 
+Request citadel-9: a dash followed by a space (`− 65 to +150 °C`, `- 40 to 150 °C`) was read
+as positive, and a revision-history bullet ("Typo corrections … From +85°C to +95°C") as a
+device limit. A space between the dash and the number is now allowed (not after a digit, so
+"25 - 65 to 150" is untouched); lines with a changelog word (typo, added, changed, corrected,
+updated, removed, revised, replaced, modified) and everything after a "Revision history" /
+"Change log" heading on a page are never read as ranges.
+
 
 - Zotero import (Imperial Zotero library).
 - Paid services: TypeSafe Jev, Claude API, paid search.

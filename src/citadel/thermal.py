@@ -30,11 +30,17 @@ JEDEC = re.compile(r"JESD\s?51(?:-\d+[A-Z]?)?", re.IGNORECASE)
 # The Symbol font often prints θ as a plain "q" (RqJA); a line may also start with its description.
 THETA = re.compile(r"\bR[qθΘ](?=\s?J)")
 RANGE = re.compile(
-    r"(-?\d+(?:\.\d+)?)\s*(?:°\s*C)?\s*(?:to|\.\.\.|…)\s*\+?(-?\d+(?:\.\d+)?)\s*°\s*C",
+    r"((?:(?<!\d)(?<!\d\s)-\s*)?\d+(?:\.\d+)?)\s*(?:°\s*C)?\s*(?:to|\.\.\.|…)\s*\+?(-?\d+(?:\.\d+)?)\s*°\s*C",
     re.IGNORECASE,
 )
 # Hyphen, figure dash, en dash and minus all print a negative sign in a datasheet.
 DASHES = re.compile("[\u2010\u2011\u2012\u2013\u2212]")
+# A heading of a revision history, and the words a changelog entry uses.
+HISTORY = re.compile(r"^\W*(?:revision|document|change|version)\s+(?:history|log)\b", re.IGNORECASE)
+CHANGE = re.compile(
+    r"\b(?:typo|added|changed|corrected?|corrections?|updated|removed|revised|replaced|modified)\b",
+    re.IGNORECASE,
+)
 # A line that names a package: "Case 318H (SOT-223)", "DPAK Package".
 SECTION = re.compile(r"\bcase\s+\w+|\bpackage\b|\([A-Z][A-Z0-9-]*\d[A-Z0-9-]*\)", re.IGNORECASE)
 
@@ -112,7 +118,7 @@ def _ranges(line: str, page: int, quote: str) -> list[dict]:
     found = RANGE.findall(DASHES.sub("-", line))
     if len(found) != 1:
         return []
-    low, high = (float(x) for x in found[0])
+    low, high = (float(re.sub(r"\s+", "", x)) for x in found[0])
     if low > high:  # a sign lost or misread: better no value than a wrong one
         return [{"name": "temperature range", "page": page, "quote": quote, "skipped": True}]
     if "storage" in lowered:
@@ -146,9 +152,11 @@ def parse(pages: list[str], package: str = "", mpn: str = "") -> tuple[list[dict
         jedec = JEDEC.search(text)
         section = ""
         columns: list[tuple[str, str]] = []
+        history = False
         for line in text.splitlines():
             quote = re.sub(r"\s+", " ", line).strip()
-            for item in _ranges(line, number, quote):
+            history = history or bool(HISTORY.match(line))
+            for item in [] if history or CHANGE.search(line) else _ranges(line, number, quote):
                 if item.pop("skipped", False):
                     skipped.append(item)
                 else:

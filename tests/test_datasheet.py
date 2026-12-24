@@ -462,6 +462,28 @@ def test_temperature_ranges_keep_en_dash_and_minus_signs_and_refuse_inverted_pai
     assert len(skipped) == 1
 
 
+def test_minus_sign_separated_from_its_number_by_a_space_is_still_negative():
+    for line in (
+        "Storage temperature range \u2212 65 to +150 \u00b0C",
+        "Storage temperature \u2013 65\u00b0C to 150\u00b0C",
+        "Storage temperature range - 65 to 150 \u00b0C",
+    ):
+        found, _ = thermal.parse([line])
+        assert values(found) == {("t_stg_min", -65.0), ("t_stg_max", 150.0)}, line
+
+
+def test_revision_history_ranges_are_not_device_limits():
+    bullet = (
+        "\u2022 Typo corrections in Options: Maximum operating temperature range: "
+        "From +85\u00b0C to +95\u00b0C for IT"
+    )
+    assert thermal.parse([bullet])[0] == []
+    history = "Revision history\nRev. B\nOperating temperature range 10 to 95 \u00b0C\n"
+    assert thermal.parse([history])[0] == []
+    found, _ = thermal.parse(["Operating temperature range \u201340 to 85 \u00b0C"])
+    assert values(found) == {("t_op_min", -40.0), ("t_op_max", 85.0)}
+
+
 def test_identify_onsemi_manufacturer_and_comma_date():
     assert identify(ONSEMI_COVER, "ab" * 32) == ("31", "2021-08")
     assert detect_manufacturer(ONSEMI_COVER) == "onsemi"
