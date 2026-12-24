@@ -555,7 +555,14 @@ column whose code is in the MPN (longest code, unique) or whose name is the reco
 gives no value. `citadel datasheet unset` and the MCP tool `datasheet_remove_parameter`
 drop a wrong value, reviewed or not.
 
-## Out of scope (for now)
+## 2026-12-24: dash minus signs
+
+Request citadel-8 (Endura, OBP board): `–55 to 175 °C` (en dash, also U+2012 and U+2212
+minus) was stored as 55, on about 20 of 78 datasheets. Ranges now read every dash as a
+minus; a range with min > max (a changelog "from -40 °C to -55 °C") is skipped, and a
+storage range in "storage conditions"/"original packaging" advice is not a device limit.
+The 17 affected unreviewed records were re-extracted and five stale values unset.
+
 
 - Zotero import (Imperial Zotero library).
 - Paid services: TypeSafe Jev, Claude API, paid search.

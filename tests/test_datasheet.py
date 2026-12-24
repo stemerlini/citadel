@@ -444,6 +444,24 @@ def test_onsemi_layout_description_first_q_for_theta_sections_and_ranges():
     assert {("theta_jc", 15.0), ("theta_ja", 160.0)} <= values(found)
 
 
+def test_temperature_ranges_keep_en_dash_and_minus_signs_and_refuse_inverted_pairs():
+    page = (
+        "Tstg Storage Temperature \u201355 to 175 \u00b0C\n"
+        "Operating temperature from \u221240\u00b0C to +125\u00b0C\n"
+    )
+    found, skipped = thermal.parse([page])
+    assert values(found) == {
+        ("t_stg_min", -55.0),
+        ("t_stg_max", 175.0),
+        ("t_op_min", -40.0),
+        ("t_op_max", 125.0),
+    }
+    assert not skipped
+    found, skipped = thermal.parse(["Storage temperature 55 to -40 \u00b0C"])
+    assert not found
+    assert len(skipped) == 1
+
+
 def test_identify_onsemi_manufacturer_and_comma_date():
     assert identify(ONSEMI_COVER, "ab" * 32) == ("31", "2021-08")
     assert detect_manufacturer(ONSEMI_COVER) == "onsemi"
