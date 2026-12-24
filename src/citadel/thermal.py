@@ -33,6 +33,8 @@ RANGE = re.compile(
     r"(-?\d+(?:\.\d+)?)\s*(?:°\s*C)?\s*(?:to|\.\.\.|…)\s*\+?(-?\d+(?:\.\d+)?)\s*°\s*C",
     re.IGNORECASE,
 )
+# Hyphen, figure dash, en dash and minus all print a negative sign in a datasheet.
+DASHES = re.compile("[\u2010\u2011\u2012\u2013\u2212]")
 # A line that names a package: "Case 318H (SOT-223)", "DPAK Package".
 SECTION = re.compile(r"\bcase\s+\w+|\bpackage\b|\([A-Z][A-Z0-9-]*\d[A-Z0-9-]*\)", re.IGNORECASE)
 
@@ -107,11 +109,15 @@ def _ranges(line: str, page: int, quote: str) -> list[dict]:
     """Temperature limits printed as 'a to b °C' on one line (maximum junction, storage,
     operating); each becomes its minimum and maximum, or tj_max."""
     lowered = line.lower()
-    found = RANGE.findall(line.replace("\u2212", "-"))
+    found = RANGE.findall(DASHES.sub("-", line))
     if len(found) != 1:
         return []
     low, high = (float(x) for x in found[0])
+    if low > high:  # a sign lost or misread: better no value than a wrong one
+        return [{"name": "temperature range", "page": page, "quote": quote, "skipped": True}]
     if "storage" in lowered:
+        if "packaging" in lowered or "storage conditions" in lowered:
+            return []  # advice on keeping the parts, not a device limit
         names = (("t_stg_min", low), ("t_stg_max", high))
     elif "junction" in lowered and ("maximum" in lowered or "absolute" in lowered):
         names = (("tj_max", high),)
@@ -143,7 +149,10 @@ def parse(pages: list[str], package: str = "", mpn: str = "") -> tuple[list[dict
         for line in text.splitlines():
             quote = re.sub(r"\s+", " ", line).strip()
             for item in _ranges(line, number, quote):
-                found.setdefault(item["name"], item)
+                if item.pop("skipped", False):
+                    skipped.append(item)
+                else:
+                    found.setdefault(item["name"], item)
             if "thermal" not in text.lower():
                 continue
             name = _symbol(line)
